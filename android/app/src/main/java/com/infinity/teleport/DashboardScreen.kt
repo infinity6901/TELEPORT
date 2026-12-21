@@ -403,11 +403,7 @@ private fun BottomNavigation(selected: Int, onSelect: (Int) -> Unit) {
             ) {
                 Destination.entries.forEachIndexed { index, item ->
                     val active = selected == index
-                    val icon = when (item) {
-                        Destination.HOME -> androidx.compose.material.icons.Icons.Filled.Home
-                        Destination.DEVICES -> androidx.compose.material.icons.Icons.Filled.DevicesOther
-                        Destination.SETTINGS -> androidx.compose.material.icons.Icons.Filled.Settings
-                    }
+
                     Column(
                         Modifier
                             .weight(1f)
@@ -417,11 +413,9 @@ private fun BottomNavigation(selected: Int, onSelect: (Int) -> Unit) {
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        androidx.compose.material3.Icon(
-                            imageVector = icon,
-                            contentDescription = item.label,
-                            tint = if (active) Signal else Quiet,
-                            modifier = Modifier.size(23.dp)
+                        NavigationGlyph(
+                            destination = item,
+                            tint = if (active) Signal else Quiet
                         )
                         Text(
                             item.label,
@@ -432,6 +426,71 @@ private fun BottomNavigation(selected: Int, onSelect: (Int) -> Unit) {
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NavigationGlyph(destination: Destination, tint: Color) {
+    androidx.compose.foundation.Canvas(Modifier.size(24.dp)) {
+        val stroke = androidx.compose.ui.graphics.drawscope.Stroke(
+            width = 1.7.dp.toPx(),
+            cap = androidx.compose.ui.graphics.StrokeCap.Round,
+            join = androidx.compose.ui.graphics.StrokeJoin.Round
+        )
+        val w = size.width
+        val h = size.height
+        when (destination) {
+            Destination.HOME -> {
+                val roof = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(w * 0.13f, h * 0.46f)
+                    lineTo(w * 0.5f, h * 0.15f)
+                    lineTo(w * 0.87f, h * 0.46f)
+                }
+                drawPath(roof, tint, style = stroke)
+                drawRoundRect(
+                    tint,
+                    topLeft = androidx.compose.ui.geometry.Offset(w * 0.24f, h * 0.43f),
+                    size = androidx.compose.ui.geometry.Size(w * 0.52f, h * 0.43f),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()),
+                    style = stroke
+                )
+                drawLine(tint, androidx.compose.ui.geometry.Offset(w * 0.46f, h * 0.86f), androidx.compose.ui.geometry.Offset(w * 0.46f, h * 0.62f), strokeWidth = stroke.width)
+                drawLine(tint, androidx.compose.ui.geometry.Offset(w * 0.46f, h * 0.62f), androidx.compose.ui.geometry.Offset(w * 0.60f, h * 0.62f), strokeWidth = stroke.width)
+            }
+            Destination.DEVICES -> {
+                drawRoundRect(
+                    tint,
+                    topLeft = androidx.compose.ui.geometry.Offset(w * 0.10f, h * 0.16f),
+                    size = androidx.compose.ui.geometry.Size(w * 0.80f, h * 0.57f),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.dp.toPx()),
+                    style = stroke
+                )
+                drawLine(tint, androidx.compose.ui.geometry.Offset(w * 0.50f, h * 0.73f), androidx.compose.ui.geometry.Offset(w * 0.50f, h * 0.88f), strokeWidth = stroke.width)
+                drawLine(tint, androidx.compose.ui.geometry.Offset(w * 0.32f, h * 0.88f), androidx.compose.ui.geometry.Offset(w * 0.68f, h * 0.88f), strokeWidth = stroke.width)
+            }
+            Destination.SETTINGS -> {
+                val center = androidx.compose.ui.geometry.Offset(w * 0.5f, h * 0.5f)
+                for (i in 0 until 8) {
+                    val angle = Math.PI * i / 4.0
+                    val inner = 0.31f
+                    val outer = 0.43f
+                    drawLine(
+                        tint,
+                        androidx.compose.ui.geometry.Offset(
+                            center.x + (kotlin.math.cos(angle) * w * inner).toFloat(),
+                            center.y + (kotlin.math.sin(angle) * h * inner).toFloat()
+                        ),
+                        androidx.compose.ui.geometry.Offset(
+                            center.x + (kotlin.math.cos(angle) * w * outer).toFloat(),
+                            center.y + (kotlin.math.sin(angle) * h * outer).toFloat()
+                        ),
+                        strokeWidth = stroke.width
+                    )
+                }
+                drawCircle(tint, radius = w * 0.29f, center = center, style = stroke)
+                drawCircle(tint, radius = w * 0.09f, center = center, style = stroke)
             }
         }
     }
