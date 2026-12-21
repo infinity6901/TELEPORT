@@ -404,9 +404,9 @@ private fun BottomNavigation(selected: Int, onSelect: (Int) -> Unit) {
                 Destination.entries.forEachIndexed { index, item ->
                     val active = selected == index
                     val icon = when (item) {
-                        Destination.HOME -> androidx.compose.material.icons.Icons.Outlined.Home
-                        Destination.DEVICES -> androidx.compose.material.icons.Icons.Outlined.Devices
-                        Destination.SETTINGS -> androidx.compose.material.icons.Icons.Outlined.Settings
+                        Destination.HOME -> androidx.compose.material.icons.Icons.Filled.Home
+                        Destination.DEVICES -> androidx.compose.material.icons.Icons.Filled.DevicesOther
+                        Destination.SETTINGS -> androidx.compose.material.icons.Icons.Filled.Settings
                     }
                     Column(
                         Modifier
