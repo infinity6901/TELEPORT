@@ -27,9 +27,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "8.13"
+
       - name: Assemble debug APK
         working-directory: android
         run: gradle :app:assembleDebug
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
@@ -37,3 +39,68 @@ jobs:
           path: android/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Prepare persistent release signing
+        id: signing
+        if: github.event_name != 'pull_request'
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEYSTORE_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "${KEYSTORE_B64}" || -z "${KEYSTORE_PASSWORD}" ]]; then
+            echo "::notice::Release signing secrets are not configured; skipping signed release."
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          umask 077
+          KEYSTORE_PATH="$RUNNER_TEMP/teleport-release.jks"
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_PATH"
+          test -s "$KEYSTORE_PATH"
+
+          if [[ -z "${KEY_ALIAS}" ]]; then
+            mapfile -t ALIASES < <(
+              keytool -list -keystore "$KEYSTORE_PATH" -storepass "$KEYSTORE_PASSWORD" 2>/dev/null |
+              awk '/PrivateKeyEntry/ { sub(/,$/, "", $1); print $1 }'
+            )
+            if [[ "${#ALIASES[@]}" -ne 1 ]]; then
+              echo "::error::Could not safely determine a unique private-key alias. Add the KEY_ALIAS repository secret."
+              exit 1
+            fi
+            KEY_ALIAS="${ALIASES[0]}"
+          fi
+
+          echo "TELEPORT_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+          echo "TELEPORT_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "TELEPORT_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          if [[ -n "${KEY_PASSWORD}" ]]; then
+            echo "TELEPORT_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+          else
+            echo "TELEPORT_KEY_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          fi
+          echo "available=true" >> "$GITHUB_OUTPUT"
+
+      - name: Assemble signed release APK
+        if: steps.signing.outputs.available == 'true'
+        working-directory: android
+        env:
+          TELEPORT_VERSION_CODE: ${{ github.run_number }}
+        run: gradle :app:assembleRelease -PTELEPORT_VERSION_CODE="$TELEPORT_VERSION_CODE"
+
+      - name: Upload signed release APK
+        if: steps.signing.outputs.available == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: teleport-android-release
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Remove temporary signing material
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/teleport-release.jks"
