@@ -1,0 +1,26 @@
+name: Windows CI
+
+on:
+  push:
+    branches: [main, phase-1-foundation]
+    paths: ["windows/**", ".github/workflows/windows-ci.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["windows/**", ".github/workflows/windows-ci.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Restore
+        run: dotnet restore windows/Teleport.sln
+      - name: Build
+        run: dotnet build windows/Teleport.sln --configuration Release --no-restore
