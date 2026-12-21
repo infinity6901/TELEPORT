@@ -6,7 +6,7 @@ var app = builder.Build();
 app.MapGet("/health", () => Results.Ok(new
 {
     service = "TELEPORT",
-    status = "starting",
+    status = "ready",
     version = "0.1.0"
 }));
 
