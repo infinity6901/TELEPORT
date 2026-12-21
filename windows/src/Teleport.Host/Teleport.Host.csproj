@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Teleport.Host</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Teleport.Core/Teleport.Core.csproj" />
+    <ProjectReference Include="../Teleport.Protocol/Teleport.Protocol.csproj" />
+  </ItemGroup>
+</Project>
