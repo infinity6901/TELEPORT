@@ -1,7 +1,7 @@
 package com.infinity.teleport
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -17,6 +16,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -25,13 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,358 +41,396 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
-private val Accent = Color(0xFFB8A0FF)
-private val Mint = Color(0xFF8EDCC1)
-private val Amber = Color(0xFFFFC980)
+private val Canvas = Color(0xFF101211)
+private val Panel = Color(0xFF191D1B)
+private val PanelLine = Color(0xFF303632)
+private val Bone = Color(0xFFF1F0E9)
+private val Quiet = Color(0xFF9A9F99)
+private val Signal = Color(0xFFD7F36A)
+private val Warning = Color(0xFFE2B878)
 
-private data class Destination(val label: String, val glyph: String)
+private enum class Destination(val label: String, val index: String) {
+    HOME("Overview", "01"),
+    DEVICES("Devices", "02"),
+    SETTINGS("Settings", "03")
+}
 
 @Composable
 fun TeleportApp() {
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var destination by rememberSaveable { mutableIntStateOf(0) }
     var showPairingInfo by remember { mutableStateOf(false) }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+    androidx.compose.material3.Scaffold(
+        containerColor = Canvas,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
-            TeleportNavigationBar(selectedTab = selectedTab, onSelect = { selectedTab = it })
+            BottomNavigation(
+                selected = destination,
+                onSelect = { destination = it }
+            )
         }
-    ) { innerPadding ->
-        when (selectedTab) {
-            0 -> HomeDashboard(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(bottom = innerPadding.calculateBottomPadding()),
-                onPairClick = { showPairingInfo = true }
-            )
-            else -> PlaceholderDestination(
-                index = selectedTab,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(bottom = innerPadding.calculateBottomPadding())
-            )
+    ) { padding ->
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(bottom = padding.calculateBottomPadding())
+        ) {
+            when (destination) {
+                0 -> OverviewScreen(onPair = { showPairingInfo = true })
+                1 -> DevicesScreen(onPair = { showPairingInfo = true })
+                else -> SettingsScreen()
+            }
         }
     }
 
     if (showPairingInfo) {
         AlertDialog(
             onDismissRequest = { showPairingInfo = false },
-            title = { Text("PC pairing is coming next") },
+            containerColor = Panel,
+            titleContentColor = Bone,
+            textContentColor = Quiet,
+            title = { Text("Pairing is not available yet") },
             text = {
-                Text("This build is the visual foundation. Secure discovery and pairing will be connected in a later phase. No connection has been started.")
+                Text("The Windows host and secure pairing flow are still being built. This screen will not pretend a computer has been connected.")
             },
             confirmButton = {
-                TextButton(onClick = { showPairingInfo = false }) { Text("Got it") }
-            },
-            containerColor = MaterialTheme.colorScheme.surface
+                TextButton(onClick = { showPairingInfo = false }) {
+                    Text("Understood", color = Signal)
+                }
+            }
         )
     }
 }
 
 @Composable
-private fun TeleportNavigationBar(selectedTab: Int, onSelect: (Int) -> Unit) {
-    val items = listOf(
-        Destination("Home", "⌂"),
-        Destination("Controls", "⌁"),
-        Destination("Files", "▤"),
-        Destination("Settings", "⚙")
-    )
-    NavigationBar(
-        containerColor = Color(0xFF17151A),
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        windowInsets = WindowInsets.navigationBars
-    ) {
-        items.forEachIndexed { index, item ->
-            NavigationBarItem(
-                selected = selectedTab == index,
-                onClick = { onSelect(index) },
-                icon = {
-                    Text(
-                        item.glyph,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Normal
-                    )
-                },
-                label = { Text(item.label, maxLines = 1, overflow = TextOverflow.Clip) },
-                colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = Accent,
-                    selectedTextColor = Accent,
-                    indicatorColor = Color(0xFF30283F),
-                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            )
-        }
-    }
-}
-
-@Composable
-private fun HomeDashboard(modifier: Modifier = Modifier, onPairClick: () -> Unit) {
+private fun ScreenFrame(content: @Composable () -> Unit) {
     Column(
-        modifier = modifier
+        Modifier
+            .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp)
-            .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 14.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(22.dp)
-    ) {
-        Header()
-        ConnectionCard(onPairClick = onPairClick)
-        SectionHeading(title = "SYSTEM OVERVIEW", trailing = "DEMO DATA")
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            MetricCard(
-                modifier = Modifier.weight(1f),
-                glyph = "◉",
-                label = "CPU",
-                value = "24%",
-                detail = "8-core processor",
-                progress = 0.24f,
-                tint = Accent
-            )
-            MetricCard(
-                modifier = Modifier.weight(1f),
-                glyph = "▥",
-                label = "MEMORY",
-                value = "6.2 GB",
-                detail = "of 16 GB",
-                progress = 0.39f,
-                tint = Mint
-            )
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            MetricCard(
-                modifier = Modifier.weight(1f),
-                glyph = "▧",
-                label = "GPU",
-                value = "12%",
-                detail = "Dedicated graphics",
-                progress = 0.12f,
-                tint = Color(0xFF91C8FF)
-            )
-            MetricCard(
-                modifier = Modifier.weight(1f),
-                glyph = "◷",
-                label = "THERMAL",
-                value = "42°",
-                detail = "System temperature",
-                progress = 0.42f,
-                tint = Amber
-            )
-        }
-        SectionHeading(title = "QUICK ACCESS", trailing = "4 SHORTCUTS")
-        QuickAccessGrid()
-        FooterNote()
-    }
+            .padding(horizontal = 24.dp)
+            .padding(
+                top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 18.dp,
+                bottom = 28.dp
+            ),
+        verticalArrangement = Arrangement.spacedBy(30.dp)
+    ) { content() }
 }
 
 @Composable
-private fun Header() {
+private fun BrandHeader(eyebrow: String = "PERSONAL COMPUTER, REMOTE") {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(
-                "TELEPORT",
-                style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.onBackground
+                "T E L E P O R T",
+                color = Bone,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 2.1.sp
             )
-            Text(
-                "YOUR PC, WITH YOU.",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Text(eyebrow, color = Quiet, fontSize = 9.sp, letterSpacing = 1.45.sp)
         }
         Surface(
             shape = CircleShape,
-            color = Color(0xFF24212A),
-            modifier = Modifier.size(44.dp).border(1.dp, Color(0xFF39343F), CircleShape)
+            color = Panel,
+            border = BorderStroke(1.dp, PanelLine),
+            modifier = Modifier.size(38.dp)
         ) {
             Box(contentAlignment = Alignment.Center) {
-                Text("S", color = Accent, style = MaterialTheme.typography.titleLarge)
+                Text("T", color = Signal, fontSize = 15.sp, fontWeight = FontWeight.Medium)
             }
         }
     }
 }
 
 @Composable
-private fun ConnectionCard(onPairClick: () -> Unit) {
-    Card(
+private fun OverviewScreen(onPair: () -> Unit) {
+    ScreenFrame {
+        BrandHeader()
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                "Your computer.\nWithin reach.",
+                color = Bone,
+                fontSize = 37.sp,
+                lineHeight = 43.sp,
+                fontWeight = FontWeight.Light,
+                letterSpacing = (-1.4).sp
+            )
+            Text(
+                "A considered command centre for the machine on your desk.",
+                color = Quiet,
+                fontSize = 14.sp,
+                lineHeight = 21.sp
+            )
+        }
+        ConnectionPanel(onPair = onPair)
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            SectionLabel("THE CONNECTION")
+            InfoRow("01", "Private by design", "Your devices connect through an authenticated pairing flow.")
+            Hairline()
+            InfoRow("02", "Local-first", "Designed for your network, with remote access through your own trusted route.")
+            Hairline()
+            InfoRow("03", "One clear status", "No simulated telemetry. Live system details appear only when a host is connected.")
+        }
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("FOUNDATION BUILD", color = Quiet, fontSize = 9.sp, letterSpacing = 1.5.sp)
+            Text("VERSION 0.1.0", color = Quiet, fontSize = 9.sp, letterSpacing = 1.5.sp)
+        }
+    }
+}
+
+@Composable
+private fun ConnectionPanel(onPair: () -> Unit) {
+    Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFF211D29)),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF393044))
+        shape = RoundedCornerShape(8.dp),
+        color = Panel,
+        border = BorderStroke(1.dp, PanelLine)
     ) {
         Column(
-            modifier = Modifier.padding(18.dp),
-            verticalArrangement = Arrangement.spacedBy(15.dp)
+            Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Box(
-                        modifier = Modifier.size(9.dp).clip(CircleShape).background(Amber)
-                    )
-                    Text(
-                        "NOT CONNECTED",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Amber
-                    )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(Warning))
+                    Text("OFFLINE", color = Warning, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp)
                 }
-                Text("01 / 01", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("NO HOST ADDED", color = Quiet, fontSize = 9.sp, letterSpacing = 1.2.sp)
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Surface(
-                    modifier = Modifier.size(54.dp),
-                    shape = RoundedCornerShape(17.dp),
-                    color = Color(0xFF332B42)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text("▣", color = Accent, style = MaterialTheme.typography.headlineMedium)
-                    }
-                }
-                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    Text("Your Windows PC", style = MaterialTheme.typography.titleLarge)
-                    Text("No computer paired yet", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+            Column(
+                Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                MonitorMark()
+                Text("Nothing connected.", color = Bone, fontSize = 19.sp, fontWeight = FontWeight.Medium)
+                Text(
+                    "Add your Windows computer to see its status and access its tools here.",
+                    color = Quiet,
+                    fontSize = 12.sp,
+                    lineHeight = 18.sp,
+                    textAlign = TextAlign.Center
+                )
             }
             Button(
-                onClick = onPairClick,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Accent,
-                    contentColor = Color(0xFF21163D)
-                )
+                onClick = onPair,
+                modifier = Modifier.fillMaxWidth().height(50.dp),
+                shape = RoundedCornerShape(5.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Signal, contentColor = Canvas)
             ) {
-                Text("＋   Pair a computer", fontWeight = FontWeight.Bold)
+                Text("Add a computer", fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(8.dp))
+                Text("+", fontSize = 18.sp, fontWeight = FontWeight.Normal)
             }
         }
     }
 }
 
 @Composable
-private fun SectionHeading(title: String, trailing: String) {
+private fun MonitorMark() {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier
+                .size(width = 94.dp, height = 59.dp)
+                .clip(RoundedCornerShape(5.dp))
+                .background(Color(0xFF252C27)),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                Modifier
+                    .padding(7.dp)
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(Canvas),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("T", color = Signal, fontSize = 22.sp, fontWeight = FontWeight.Light)
+            }
+        }
+        Box(Modifier.padding(top = 2.dp).size(width = 26.dp, height = 4.dp).background(PanelLine))
+        Box(Modifier.size(width = 44.dp, height = 3.dp).clip(RoundedCornerShape(2.dp)).background(PanelLine))
+    }
+}
+
+@Composable
+private fun SectionLabel(label: String) {
+    Text(label, color = Quiet, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.7.sp)
+}
+
+@Composable
+private fun InfoRow(number: String, title: String, detail: String) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Text(number, color = Signal, fontSize = 10.sp, letterSpacing = 1.sp)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(title, color = Bone, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+            Text(detail, color = Quiet, fontSize = 12.sp, lineHeight = 18.sp)
+        }
+    }
+}
+
+@Composable
+private fun Hairline() {
+    Box(Modifier.fillMaxWidth().height(1.dp).background(PanelLine))
+}
+
+@Composable
+private fun DevicesScreen(onPair: () -> Unit) {
+    ScreenFrame {
+        BrandHeader("YOUR MACHINES")
+        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Text("Devices", color = Bone, fontSize = 34.sp, fontWeight = FontWeight.Light, letterSpacing = (-1).sp)
+            Text("Computers you trust will live here.", color = Quiet, fontSize = 14.sp)
+        }
+        Surface(
+            Modifier.fillMaxWidth(),
+            color = Panel,
+            shape = RoundedCornerShape(8.dp),
+            border = BorderStroke(1.dp, PanelLine)
+        ) {
+            Column(
+                Modifier.padding(22.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Text("—", color = Signal, fontSize = 28.sp, fontWeight = FontWeight.Light)
+                Text("Your device list is empty", color = Bone, fontSize = 18.sp, fontWeight = FontWeight.Medium)
+                Text(
+                    "When pairing is available, each computer will have a clear identity, connection state and access details.",
+                    color = Quiet,
+                    fontSize = 13.sp,
+                    lineHeight = 20.sp
+                )
+                TextButton(onClick = onPair, contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
+                    Text("Add a computer  +", color = Signal, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            SectionLabel("DEVICE MANAGEMENT")
+            InfoRow("01", "Recognisable devices", "Name each host and know exactly which machine you are reaching.")
+            Hairline()
+            InfoRow("02", "Explicit trust", "Pairing and revocation will be deliberate actions, not silent background access.")
+        }
+    }
+}
+
+@Composable
+private fun SettingsScreen() {
+    ScreenFrame {
+        BrandHeader("PREFERENCES & INFORMATION")
+        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Text("Settings", color = Bone, fontSize = 34.sp, fontWeight = FontWeight.Light, letterSpacing = (-1).sp)
+            Text("The details behind your connection.", color = Quiet, fontSize = 14.sp)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+            SectionLabel("APPLICATION")
+            SettingsRow("Version", "0.1.0")
+            Hairline()
+            SettingsRow("Build", "Foundation")
+            Hairline()
+            SettingsRow("Platform", "Android")
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+            SectionLabel("SECURITY")
+            SettingsRow("Pairing", "Not available yet")
+            Hairline()
+            SettingsRow("Transport", "Not configured")
+            Hairline()
+            SettingsRow("Permissions", "No host access granted")
+        }
+        Surface(
+            Modifier.fillMaxWidth(),
+            color = Panel,
+            shape = RoundedCornerShape(8.dp),
+            border = BorderStroke(1.dp, PanelLine)
+        ) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("Built to stay out of your way.", color = Bone, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                Text(
+                    "TELEPORT is being developed in layers. Connection, security and control features will appear when they are implemented and tested.",
+                    color = Quiet,
+                    fontSize = 12.sp,
+                    lineHeight = 19.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsRow(label: String, value: String) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 16.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(title, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(trailing, style = MaterialTheme.typography.labelLarge, color = Accent)
+        Text(label, color = Bone, fontSize = 13.sp)
+        Text(value, color = Quiet, fontSize = 12.sp)
     }
 }
 
 @Composable
-private fun MetricCard(
-    modifier: Modifier = Modifier,
-    glyph: String,
-    label: String,
-    value: String,
-    detail: String,
-    progress: Float,
-    tint: Color
-) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF302C35))
-    ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text(glyph, color = tint, style = MaterialTheme.typography.titleMedium)
-                Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Text(value, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
-            Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Box(
-                modifier = Modifier.fillMaxWidth().height(5.dp).clip(CircleShape).background(Color(0xFF35313A))
-            ) {
-                Box(
-                    modifier = Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).height(5.dp).clip(CircleShape).background(tint)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun QuickAccessGrid() {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            QuickAction(Modifier.weight(1f), "⌗", "Touchpad", "Control your cursor")
-            QuickAction(Modifier.weight(1f), "♫", "Media", "Playback & volume")
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            QuickAction(Modifier.weight(1f), "▤", "File transfer", "Move files securely")
-            QuickAction(Modifier.weight(1f), "⌘", "Power", "Sleep & shutdown")
-        }
-    }
-}
-
-@Composable
-private fun QuickAction(modifier: Modifier, glyph: String, title: String, subtitle: String) {
+private fun BottomNavigation(selected: Int, onSelect: (Int) -> Unit) {
     Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF302C35))
+        color = Canvas,
+        border = BorderStroke(0.dp, Canvas),
+        tonalElevation = 0.dp
     ) {
-        Row(
-            modifier = Modifier.padding(13.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Surface(shape = RoundedCornerShape(12.dp), color = Color(0xFF30283F), modifier = Modifier.size(38.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(glyph, color = Accent, style = MaterialTheme.typography.titleLarge)
+        Column {
+            Hairline()
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 9.dp)
+                    .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                Destination.entries.forEachIndexed { index, item ->
+                    val active = selected == index
+                    Column(
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(5.dp))
+                            .clickable { onSelect(index) }
+                            .padding(vertical = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        Text(
+                            item.index,
+                            color = if (active) Signal else Quiet,
+                            fontSize = 9.sp,
+                            letterSpacing = 1.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            item.label,
+                            color = if (active) Bone else Quiet,
+                            fontSize = 11.sp,
+                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
+                        )
+                    }
                 }
             }
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
         }
-    }
-}
-
-@Composable
-private fun FooterNote() {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text("BUILT FOR YOUR DESK. READY FOR EVERYWHERE.", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun PlaceholderDestination(index: Int, modifier: Modifier = Modifier) {
-    val destination = listOf("Home", "Controls", "Files", "Settings")[index]
-    Column(
-        modifier = modifier.padding(24.dp),
-        verticalArrangement = Arrangement.Center
-    ) {
-        Text("TELEPORT", style = MaterialTheme.typography.displaySmall)
-        Spacer(Modifier.height(8.dp))
-        Text(destination, style = MaterialTheme.typography.headlineMedium, color = Accent)
-        Spacer(Modifier.height(10.dp))
-        Text(
-            "This space is reserved for the $destination experience. The visual foundation is being built before PC connectivity is enabled.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 }
