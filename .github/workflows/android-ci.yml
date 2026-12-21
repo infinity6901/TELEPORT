@@ -122,6 +122,20 @@ jobs:
           name: teleport-debug-apk-${{ needs.verify.outputs.version_name }}
           path: apks
 
+      - name: Inspect downloaded APK artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "Workspace: $PWD"
+          echo "Downloaded artifact files:"
+          find . -maxdepth 8 -type f -printf '%p (%s bytes)\\n' | sort
+          APK="$(find "$GITHUB_WORKSPACE" -type f -iname '*.apk' -print -quit)"
+          if [[ -z "$APK" ]]; then
+            echo "::error::The debug APK artifact contains no APK file."
+            exit 1
+          fi
+          echo "APK_PATH=$APK" >> "$GITHUB_ENV"
+
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -139,8 +153,12 @@ jobs:
           disable-animations: true
           script: |
             set -euo pipefail
-            APK="$(find apks -name '*.apk' -print -quit)"
-            test -n "$APK"
+            APK="${APK_PATH:-}"
+            if [[ -z "$APK" || ! -s "$APK" ]]; then
+              echo "::error::APK_PATH is missing or points to an empty file."
+              find "$GITHUB_WORKSPACE" -type f -maxdepth 8 -print
+              exit 1
+            fi
             PACKAGE="com.infinity.teleport.debug"
             mkdir -p device-out
             adb install "$APK"
