@@ -390,43 +390,45 @@ private fun SettingsRow(label: String, value: String) {
 
 @Composable
 private fun BottomNavigation(selected: Int, onSelect: (Int) -> Unit) {
-    Surface(
-        color = Canvas,
-        border = BorderStroke(0.dp, Canvas),
-        tonalElevation = 0.dp
-    ) {
+    Surface(color = Canvas, tonalElevation = 0.dp) {
         Column {
             Hairline()
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 9.dp)
+                    .padding(horizontal = 12.dp, vertical = 13.dp)
                     .padding(bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()),
-                horizontalArrangement = Arrangement.SpaceEvenly
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Destination.entries.forEachIndexed { index, item ->
                     val active = selected == index
+                    val icon = when (item) {
+                        Destination.HOME -> androidx.compose.material.icons.Icons.Outlined.Home
+                        Destination.DEVICES -> androidx.compose.material.icons.Icons.Outlined.Devices
+                        Destination.SETTINGS -> androidx.compose.material.icons.Icons.Outlined.Settings
+                    }
                     Column(
                         Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(5.dp))
                             .clickable { onSelect(index) }
-                            .padding(vertical = 8.dp),
+                            .padding(vertical = 9.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text(
-                            item.index,
-                            color = if (active) Signal else Quiet,
-                            fontSize = 9.sp,
-                            letterSpacing = 1.sp,
-                            fontWeight = FontWeight.Bold
+                        androidx.compose.material3.Icon(
+                            imageVector = icon,
+                            contentDescription = item.label,
+                            tint = if (active) Signal else Quiet,
+                            modifier = Modifier.size(23.dp)
                         )
                         Text(
                             item.label,
                             color = if (active) Bone else Quiet,
-                            fontSize = 11.sp,
-                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
+                            fontSize = 12.sp,
+                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                            letterSpacing = (-0.15).sp
                         )
                     }
                 }
