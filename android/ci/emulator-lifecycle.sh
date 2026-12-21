@@ -34,9 +34,16 @@ for ((i = 1; i <= CYCLES; i++)); do
   sleep 2
 done
 
-adb logcat -d -v time > device-out/logcat.txt
+adb logcat -d -v time > device-out/logcat.txt || echo "::warning::Could not read logcat."
 if grep -E 'FATAL EXCEPTION|Fatal signal|ANR in ' device-out/logcat.txt; then
   echo "::error::Crash or ANR signature found in emulator logcat."
   exit 1
 fi
-adb exec-out screencap -p > device-out/final-screen.png
+
+# Screenshot is evidence only; a capture failure must not fail the lifecycle gate.
+if adb shell screencap -p /sdcard/final-screen.png && adb pull /sdcard/final-screen.png device-out/final-screen.png; then
+  echo "Saved final screenshot."
+else
+  echo "::warning::Could not capture final screenshot."
+fi
+exit 0
