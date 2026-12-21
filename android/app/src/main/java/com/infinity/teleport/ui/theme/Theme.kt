@@ -1,8 +1,8 @@
 package com.infinity.teleport.ui.theme
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -10,44 +10,50 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-private val Ink = Color(0xFF111014)
-private val Panel = Color(0xFF1A181E)
-private val PanelRaised = Color(0xFF24212A)
-private val Paper = Color(0xFFF3EFF5)
-private val Muted = Color(0xFFAAA3B2)
-private val Violet = Color(0xFFB8A0FF)
-private val Mint = Color(0xFF8EDCC1)
-private val Amber = Color(0xFFFFC980)
+private val Background = Color(0xFF101211)
+private val Surface = Color(0xFF191D1B)
+private val SurfaceRaised = Color(0xFF252C27)
+private val Foreground = Color(0xFFF1F0E9)
+private val Muted = Color(0xFF9A9F99)
+private val Accent = Color(0xFFD7F36A)
+private val Outline = Color(0xFF303632)
 
 private val TeleportColors = darkColorScheme(
-    primary = Violet,
-    onPrimary = Color(0xFF21163D),
-    secondary = Mint,
-    onSecondary = Color(0xFF09271E),
-    tertiary = Amber,
-    background = Ink,
-    onBackground = Paper,
-    surface = Panel,
-    onSurface = Paper,
-    surfaceVariant = PanelRaised,
+    primary = Accent,
+    onPrimary = Background,
+    secondary = Muted,
+    onSecondary = Background,
+    tertiary = Color(0xFFE2B878),
+    background = Background,
+    onBackground = Foreground,
+    surface = Surface,
+    onSurface = Foreground,
+    surfaceVariant = SurfaceRaised,
     onSurfaceVariant = Muted,
-    outline = Color(0xFF39343F)
+    outline = Outline
 )
 
 private val TeleportTypography = Typography(
+    displayLarge = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Light,
+        fontSize = 42.sp,
+        lineHeight = 48.sp,
+        letterSpacing = (-1.6).sp
+    ),
     displaySmall = TextStyle(
-        fontFamily = FontFamily.Serif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 34.sp,
-        lineHeight = 40.sp,
-        letterSpacing = (-0.8).sp
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Light,
+        fontSize = 36.sp,
+        lineHeight = 42.sp,
+        letterSpacing = (-1.2).sp
     ),
     headlineMedium = TextStyle(
-        fontFamily = FontFamily.Serif,
-        fontWeight = FontWeight.Normal,
-        fontSize = 27.sp,
-        lineHeight = 32.sp,
-        letterSpacing = (-0.4).sp
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Medium,
+        fontSize = 25.sp,
+        lineHeight = 31.sp,
+        letterSpacing = (-0.5).sp
     ),
     titleLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
@@ -57,7 +63,7 @@ private val TeleportTypography = Typography(
     ),
     titleMedium = TextStyle(
         fontFamily = FontFamily.SansSerif,
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Medium,
         fontSize = 14.sp,
         lineHeight = 20.sp
     ),
@@ -76,8 +82,8 @@ private val TeleportTypography = Typography(
     labelLarge = TextStyle(
         fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.SemiBold,
-        fontSize = 11.sp,
-        letterSpacing = 1.1.sp
+        fontSize = 10.sp,
+        letterSpacing = 1.35.sp
     )
 )
 
